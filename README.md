@@ -1,4 +1,4 @@
-
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -19,7 +19,7 @@
             min-height: 100vh;
             overflow-x: hidden;
             position: relative;
-            cursor: default !important; /* Восстановлен курсор */
+            cursor: default !important;
         }
 
         /* Анимированный фон */
@@ -291,7 +291,7 @@
             position: relative;
             overflow: hidden;
             border: none;
-            cursor: pointer !important; /* Важно: курсор для кнопок */
+            cursor: pointer !important;
             animation: buttonShine 3s infinite linear;
         }
 
@@ -399,34 +399,6 @@
 
         p, h1, h2, h3, h4, h5, h6, div, span {
             cursor: default;
-        }
-
-        /* Кастомный курсор (опционально) */
-        .custom-cursor {
-            position: fixed;
-            width: 20px;
-            height: 20px;
-            border: 2px solid #00a8ff;
-            border-radius: 50%;
-            pointer-events: none;
-            z-index: 9999;
-            transform: translate(-50%, -50%);
-            transition: transform 0.1s;
-            mix-blend-mode: difference;
-            display: none; /* По умолчанию скрыт */
-        }
-
-        .cursor-dot {
-            position: fixed;
-            width: 6px;
-            height: 6px;
-            background: #00a8ff;
-            border-radius: 50%;
-            pointer-events: none;
-            z-index: 9999;
-            transform: translate(-50%, -50%);
-            transition: transform 0.05s;
-            display: none; /* По умолчанию скрыт */
         }
 
         /* Адаптивность */
@@ -558,13 +530,14 @@
     <!-- Скрытый аудио элемент с множественными источниками -->
     <div style="display: none;">
         <audio id="backgroundMusic1" loop autoplay>
-            <source src="https://cdn.pixabay.com/download/audio/2021/10/25/audio_ef5b668d8a.mp3?filename=sneaky-topic-romance-21936.mp3" type="audio/mpeg">
+            <!-- ИСПРАВЛЕННАЯ СТРОЧКА С САМОЙ НОВОЙ РАБОЧЕЙ ССЫЛКОЙ -->
+            <source src="https://dl2.mp3party.net/online/10933625.mp3" type="audio/mpeg">
         </audio>
         <audio id="backgroundMusic2" loop autoplay>
-            <source src="https://cdn.pixabay.com/download/audio/2021/10/25/audio_ef5b668d8a.mp3?filename=sneaky-topic-romance-21936.mp3" type="audio/mpeg">
+            <source src="https://dl2.mp3party.net/online/10933625.mp3" type="audio/mpeg">
         </audio>
         <audio id="backgroundMusic3" loop autoplay>
-            <source src="https://cdn.pixabay.com/download/audio/2021/10/25/audio_ef5b668d8a.mp3?filename=sneaky-topic-romance-21936.mp3" type="audio/mpeg">
+            <source src="https://dl2.mp3party.net/online/10933625.mp3" type="audio/mpeg">
         </audio>
     </div>
 
@@ -589,7 +562,7 @@
             constructor() {
                 this.players = [];
                 this.currentPlayerIndex = 0;
-                this.volume = 0.6;
+                this.volume = 0.5;
                 this.init();
             }
             
@@ -598,37 +571,43 @@
                 for (let i = 1; i <= 3; i++) {
                     const player = document.getElementById(`backgroundMusic${i}`);
                     if (player) {
+                        player.preload = "auto";
                         player.volume = this.volume;
                         this.players.push(player);
+                        
+                        // Обработчик ошибок
+                        player.addEventListener('error', (e) => {
+                            console.log(`Player ${i} error, trying to reload...`);
+                            setTimeout(() => {
+                                player.load();
+                                player.play().catch(() => {});
+                            }, 2000);
+                        });
                     }
                 }
                 
                 // Начинаем воспроизведение
-                this.startPlayback();
-                
-                // Защита от пауз
+                setTimeout(() => this.startPlayback(), 1000);
                 this.setupProtection();
             }
             
             startPlayback() {
-                // Пытаемся запустить все плееры
                 this.players.forEach((player, index) => {
-                    const playPromise = player.play();
-                    
-                    if (playPromise !== undefined) {
-                        playPromise.catch(error => {
-                            console.log(`Player ${index + 1} failed to autoplay:`, error);
-                            // Пытаемся снова через секунду
-                            setTimeout(() => player.play().catch(() => {}), 1000);
-                        });
-                    }
+                    setTimeout(() => {
+                        const playPromise = player.play();
+                        
+                        if (playPromise !== undefined) {
+                            playPromise.catch(error => {
+                                console.log(`Player ${index + 1} autoplay blocked, waiting for interaction...`);
+                            });
+                        }
+                    }, index * 500);
                 });
                 
                 // Циклическое переключение между плеерами
                 setInterval(() => {
                     this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
                     
-                    // Увеличиваем громкость текущего, уменьшаем предыдущего
                     this.players.forEach((player, index) => {
                         if (index === this.currentPlayerIndex) {
                             player.volume = this.volume;
@@ -636,25 +615,10 @@
                             player.volume = this.volume * 0.3;
                         }
                     });
-                }, 30000); // Смена каждые 30 секунд
+                }, 30000);
             }
             
             setupProtection() {
-                // Блокировка клавиш управления медиа
-                document.addEventListener('keydown', (e) => {
-                    if (e.code === 'MediaPlayPause' || 
-                        e.code === 'MediaStop' || 
-                        e.code === 'MediaTrackPrevious' || 
-                        e.code === 'MediaTrackNext' ||
-                        e.key === ' ' || 
-                        e.key === 'k' ||
-                        (e.ctrlKey && e.key === 'p')) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        return false;
-                    }
-                });
-                
                 // Мониторинг состояния плееров
                 setInterval(() => {
                     this.players.forEach(player => {
@@ -662,8 +626,11 @@
                             player.play().catch(() => {});
                         }
                         
-                        // Корректировка громкости если была изменена
-                        if (Math.abs(player.volume - this.volume) > 0.1) {
+                        if (player.muted) {
+                            player.muted = false;
+                        }
+                        
+                        if (player.volume < this.volume * 0.9) {
                             player.volume = this.volume;
                         }
                     });
@@ -718,17 +685,6 @@
             });
         });
 
-        // Наведение на кнопки
-        document.querySelectorAll('.card-button').forEach(button => {
-            button.addEventListener('mouseenter', function() {
-                this.style.cursor = 'pointer';
-            });
-            
-            button.addEventListener('mouseleave', function() {
-                this.style.cursor = 'pointer';
-            });
-        });
-
         // Таймер для обновления счетчика
         setInterval(() => {
             const counter = document.getElementById('visitCounter');
@@ -736,79 +692,48 @@
             current += Math.floor(Math.random() * 15) + 5;
             counter.textContent = current.toLocaleString();
             
-            // Пульсация при обновлении
             counter.style.transform = 'scale(1.1)';
             setTimeout(() => {
                 counter.style.transform = 'scale(1)';
             }, 300);
-        }, 180000); // Каждые 3 минуты
+        }, 180000);
 
         // Инициализация
         document.addEventListener('DOMContentLoaded', () => {
             createPulseDots();
             animateCounter();
             
-            // Запуск неубиваемой музыки
+            // Запуск музыки
             const musicSystem = new UnstoppableMusic();
             
-            // Принудительное восстановление курсора на всех элементах
-            document.querySelectorAll('*').forEach(el => {
-                if (el.tagName === 'A' || el.tagName === 'BUTTON' || el.classList.contains('card-button')) {
-                    el.style.cursor = 'pointer';
-                } else if (el.classList.contains('card')) {
-                    el.style.cursor = 'pointer';
-                } else {
-                    el.style.cursor = 'default';
+            // Автозапуск при взаимодействии
+            let userInteracted = false;
+            const startMusicOnInteraction = () => {
+                if (!userInteracted) {
+                    userInteracted = true;
+                    musicSystem.players.forEach(player => {
+                        if (player.paused) {
+                            player.play().catch(() => {});
+                        }
+                    });
                 }
+            };
+            
+            // События взаимодействия
+            ['click', 'touchstart', 'keydown', 'mousemove'].forEach(event => {
+                document.addEventListener(event, startMusicOnInteraction, { once: true });
             });
             
-            // Гарантия работы курсора на body
+            // Гарантия работы курсора
             document.body.style.cursor = 'default';
-            
-            // Фокус на окне для автовоспроизведения
-            window.addEventListener('focus', () => {
-                musicSystem.players.forEach(player => {
-                    player.play().catch(() => {});
-                });
-            });
-            
-            // Попытка автовоспроизведения при любом взаимодействии
-            document.addEventListener('click', () => {
-                musicSystem.players.forEach(player => {
-                    if (player.paused) {
-                        player.play().catch(() => {});
-                    }
-                });
-            }, { once: true });
             
             // Эффект при загрузке
             document.body.style.opacity = '0';
             setTimeout(() => {
                 document.body.style.transition = 'opacity 1s';
                 document.body.style.opacity = '1';
-                
-                // Финальная проверка курсора
-                document.body.style.cursor = 'auto';
-                document.documentElement.style.cursor = 'auto';
             }, 100);
         });
-
-        // Гарантия работы курсора при движении мыши
-        document.addEventListener('mousemove', () => {
-            // Принудительно устанавливаем курсор для body
-            document.body.style.cursor = 'default';
-        });
-
-        // Исправление для мобильных устройств
-        if ('ontouchstart' in window) {
-            document.body.style.cursor = 'default';
-            document.documentElement.style.cursor = 'default';
-            
-            // Для тач-устройств гарантируем курсор по умолчанию
-            document.querySelectorAll('a, button, .card-button').forEach(el => {
-                el.style.cursor = 'pointer';
-            });
-        }
     </script>
 </body>
 </html>
