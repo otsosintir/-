@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -61,8 +61,8 @@
             50% { transform: scale(1.5); opacity: 0.1; }
         }
 
-        /* Индикатор музыки */
-        .music-indicator {
+        /* Индикатор статуса (заменяет индикатор музыки) */
+        .status-indicator {
             position: fixed;
             top: 20px;
             right: 20px;
@@ -76,29 +76,22 @@
             gap: 10px;
             backdrop-filter: blur(10px);
             box-shadow: 0 0 30px rgba(0, 168, 255, 0.5);
-            pointer-events: none;
-            animation: musicGlow 2s infinite alternate;
             cursor: default;
         }
 
-        @keyframes musicGlow {
-            0% { box-shadow: 0 0 20px rgba(0, 168, 255, 0.3); }
-            100% { box-shadow: 0 0 40px rgba(0, 168, 255, 0.7); }
-        }
-
-        .music-indicator i {
-            color: #00a8ff;
+        .status-indicator i {
+            color: #00ff88;
             font-size: 1.5rem;
-            animation: musicNote 1s infinite;
+            animation: statusPulse 2s infinite;
         }
 
-        @keyframes musicNote {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.2); }
+        @keyframes statusPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
         }
 
-        .music-text {
-            color: #00a8ff;
+        .status-text {
+            color: #00ff88;
             font-weight: bold;
             font-size: 1rem;
             letter-spacing: 1px;
@@ -417,7 +410,7 @@
                 padding: 25px;
             }
             
-            .music-indicator {
+            .status-indicator {
                 top: 15px;
                 right: 15px;
                 padding: 10px 15px;
@@ -443,10 +436,10 @@
     <div class="background-animation"></div>
     <div class="pulse-dots" id="pulseDots"></div>
 
-    <!-- Индикатор музыки -->
-    <div class="music-indicator">
-        <i class="fas fa-volume-up"></i>
-        <span class="music-text">MUSIC ON</span>
+    <!-- Индикатор статуса (вместо индикатора музыки) -->
+    <div class="status-indicator">
+        <i class="fas fa-shield-alt"></i>
+        <span class="status-text">ОНЛАЙН</span>
     </div>
 
     <!-- Основной контент -->
@@ -522,23 +515,9 @@
                 <i class="fas fa-clock"></i> Круглосуточная работа
             </p>
             <p style="margin-top: 15px; color: #88d3ff; font-size: 0.9rem;">
-                <i class="fas fa-volume-up"></i> Фоновая музыка включена постоянно для создания атмосферы
+                <i class="fas fa-wifi"></i> Тихий режим | <i class="fas fa-user-secret"></i> Анонимный доступ
             </p>
         </footer>
-    </div>
-
-    <!-- Скрытый аудио элемент с множественными источниками -->
-    <div style="display: none;">
-        <audio id="backgroundMusic1" loop autoplay>
-            <!-- ИСПРАВЛЕННАЯ СТРОЧКА С САМОЙ НОВОЙ РАБОЧЕЙ ССЫЛКОЙ -->
-            <source src="https://dl2.mp3party.net/online/10933625.mp3" type="audio/mpeg">
-        </audio>
-        <audio id="backgroundMusic2" loop autoplay>
-            <source src="https://dl2.mp3party.net/online/10933625.mp3" type="audio/mpeg">
-        </audio>
-        <audio id="backgroundMusic3" loop autoplay>
-            <source src="https://dl2.mp3party.net/online/10933625.mp3" type="audio/mpeg">
-        </audio>
     </div>
 
     <script>
@@ -554,87 +533,6 @@
                 dot.style.top = `${Math.random() * 100}%`;
                 dot.style.animationDelay = `${Math.random() * 7}s`;
                 container.appendChild(dot);
-            }
-        }
-
-        // Система воспроизведения музыки
-        class UnstoppableMusic {
-            constructor() {
-                this.players = [];
-                this.currentPlayerIndex = 0;
-                this.volume = 0.5;
-                this.init();
-            }
-            
-            init() {
-                // Инициализация трех плееров
-                for (let i = 1; i <= 3; i++) {
-                    const player = document.getElementById(`backgroundMusic${i}`);
-                    if (player) {
-                        player.preload = "auto";
-                        player.volume = this.volume;
-                        this.players.push(player);
-                        
-                        // Обработчик ошибок
-                        player.addEventListener('error', (e) => {
-                            console.log(`Player ${i} error, trying to reload...`);
-                            setTimeout(() => {
-                                player.load();
-                                player.play().catch(() => {});
-                            }, 2000);
-                        });
-                    }
-                }
-                
-                // Начинаем воспроизведение
-                setTimeout(() => this.startPlayback(), 1000);
-                this.setupProtection();
-            }
-            
-            startPlayback() {
-                this.players.forEach((player, index) => {
-                    setTimeout(() => {
-                        const playPromise = player.play();
-                        
-                        if (playPromise !== undefined) {
-                            playPromise.catch(error => {
-                                console.log(`Player ${index + 1} autoplay blocked, waiting for interaction...`);
-                            });
-                        }
-                    }, index * 500);
-                });
-                
-                // Циклическое переключение между плеерами
-                setInterval(() => {
-                    this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
-                    
-                    this.players.forEach((player, index) => {
-                        if (index === this.currentPlayerIndex) {
-                            player.volume = this.volume;
-                        } else {
-                            player.volume = this.volume * 0.3;
-                        }
-                    });
-                }, 30000);
-            }
-            
-            setupProtection() {
-                // Мониторинг состояния плееров
-                setInterval(() => {
-                    this.players.forEach(player => {
-                        if (player.paused) {
-                            player.play().catch(() => {});
-                        }
-                        
-                        if (player.muted) {
-                            player.muted = false;
-                        }
-                        
-                        if (player.volume < this.volume * 0.9) {
-                            player.volume = this.volume;
-                        }
-                    });
-                }, 1000);
             }
         }
 
@@ -698,31 +596,35 @@
             }, 300);
         }, 180000);
 
+        // Индикатор статуса - изменение цвета в зависимости от времени
+        function updateStatusIndicator() {
+            const statusIcon = document.querySelector('.status-indicator i');
+            const statusText = document.querySelector('.status-text');
+            const hours = new Date().getHours();
+            
+            if (hours >= 6 && hours < 18) {
+                // День - зеленый
+                statusIcon.style.color = '#00ff88';
+                statusIcon.className = 'fas fa-sun';
+                statusText.textContent = 'АКТИВЕН';
+                statusText.style.color = '#00ff88';
+            } else {
+                // Ночь - синий
+                statusIcon.style.color = '#00a8ff';
+                statusIcon.className = 'fas fa-moon';
+                statusText.textContent = 'НОЧНОЙ РЕЖИМ';
+                statusText.style.color = '#00a8ff';
+            }
+        }
+
         // Инициализация
         document.addEventListener('DOMContentLoaded', () => {
             createPulseDots();
             animateCounter();
+            updateStatusIndicator();
             
-            // Запуск музыки
-            const musicSystem = new UnstoppableMusic();
-            
-            // Автозапуск при взаимодействии
-            let userInteracted = false;
-            const startMusicOnInteraction = () => {
-                if (!userInteracted) {
-                    userInteracted = true;
-                    musicSystem.players.forEach(player => {
-                        if (player.paused) {
-                            player.play().catch(() => {});
-                        }
-                    });
-                }
-            };
-            
-            // События взаимодействия
-            ['click', 'touchstart', 'keydown', 'mousemove'].forEach(event => {
-                document.addEventListener(event, startMusicOnInteraction, { once: true });
-            });
+            // Обновление статуса каждую минуту
+            setInterval(updateStatusIndicator, 60000);
             
             // Гарантия работы курсора
             document.body.style.cursor = 'default';
@@ -733,6 +635,26 @@
                 document.body.style.transition = 'opacity 1s';
                 document.body.style.opacity = '1';
             }, 100);
+            
+            // Уведомление в консоль о режиме работы
+            console.log('GeneralovPerehod: Тихий режим активирован. Музыка удалена.');
+        });
+
+        // Анимация кликов по карточкам
+        document.querySelectorAll('.card-button').forEach(button => {
+            button.addEventListener('click', function(e) {
+                // Создаем эффект пульсации
+                const card = this.closest('.card');
+                card.style.boxShadow = '0 0 50px rgba(0, 168, 255, 0.8)';
+                
+                setTimeout(() => {
+                    card.style.boxShadow = '0 10px 40px rgba(0, 0, 0, 0.5)';
+                }, 300);
+                
+                // Логирование перехода
+                const title = card.querySelector('.card-title').textContent;
+                console.log(`Переход: ${title} -> ${this.href}`);
+            });
         });
     </script>
 </body>
